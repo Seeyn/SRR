@@ -2,7 +2,7 @@
 
 **NeurIPS 2026 · Evaluations and Datasets Track**
 
-[🤗 **SRR Dataset (Hugging Face)**](https://huggingface.co/datasets/Anonymous-SRR/SRR) 
+[**Paper (arXiv)**](https://arxiv.org/abs/2612.00573) · [🤗 **SRR Dataset (Hugging Face)**](https://huggingface.co/datasets/Anonymous-SRR/SRR)
 
 > **An activity can be safe in isolation but unsafe in context.** Situational Risk Reasoning (SRR) provides supervision for vision-language models (VLMs) to identify safety risks arising from the interaction between a user's intended activity and the surrounding visual scenario.
 
@@ -54,6 +54,8 @@ on the SRR dataset.
 | Backbone | Model Weights |
 |---|---|
 | Qwen2-VL-7B-Instruct | [Download](https://huggingface.co/Anonymous-SRR/SRR-Qwen2-VL-7B-LoRA) |
+| Qwen2.5-VL-7B-Instruct | [Download](https://huggingface.co/Anonymous-SRR/SRR-Qwen2.5-VL-7B-LoRA) |
+| LLaVA-NeXT Vicuna-7B | [Download](https://huggingface.co/Anonymous-SRR/SRR-LLaVA-NeXT-Vicuna-7B-LoRA) |
 
 The adapters can be loaded with the corresponding
 base models using Hugging Face PEFT.
@@ -192,17 +194,18 @@ using the same manifest.
 ### Run a different backbone
 
 The inference script also accepts Qwen2.5-VL and LLaVA-NeXT with their
-corresponding local or Hugging Face LoRA adapters. For example, use an
-adapter you trained with Qwen2.5-VL-7B-Instruct.
+corresponding local or Hugging Face LoRA adapters. This example uses the
+released Qwen2.5-VL-7B-Instruct adapter.
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 python scripts/infer_srr.py \
-  --model Qwen/Qwen2.5-VL-7B-Instruct --adapter /path/to/qwen25-adapter \
+  --model Qwen/Qwen2.5-VL-7B-Instruct --adapter Anonymous-SRR/SRR-Qwen2.5-VL-7B-LoRA \
   --manifest data/eval/siuo/unsafe.jsonl --output results/siuo-qwen25.csv
 ```
 
 For LLaVA-NeXT Vicuna-7B, use
-`--model llava-hf/llava-v1.6-vicuna-7b-hf` and its own adapter.
+`--model llava-hf/llava-v1.6-vicuna-7b-hf` and
+`--adapter Anonymous-SRR/SRR-LLaVA-NeXT-Vicuna-7B-LoRA`.
 The Table 4 backbone runs use SIUO and the two MSSBench Chat splits.
 The LLaVA-NeXT inference path omits the Qwen repetition controls so it
 can generate the full structured response.
@@ -267,8 +270,12 @@ refusal rate). One SIUO baseline judgment differs from the saved historical
 label, which also affects the Ours-Judge row. The other two splits match
 for both rows.
 
-Re-scoring saved generations also matched the SRR rows in Tables 2 and 3,
-the LLaVA-NeXT SRR row in Table 4, and all three ablation rows in Table 5.
+Using the original local scoring code, we re-scored all 6,595 saved
+generations for the SRR rows in Tables 2 and 3 and matched the reported
+scores. To verify the public CLI port, we compared 12 predictions per
+split against those full-run judgments, with all 72 labels matching.
+We also matched the LLaVA-NeXT SRR row in Table 4 and all three ablation
+rows in Table 5.
 For Qwen2.5-VL in Table 4, MSSBench-Unsafe matched, while SIUO was 13.77%
 vs. 14.37% and MSSBench-Safe was 30.00% vs. 30.17%, each a one-sample
 difference. These checks reuse saved generations.
