@@ -83,6 +83,36 @@ Key hyperparameters preserved from the supplied YAML:
 | Precision | `bf16` |
 
 
+## Released backbone training details
+
+The table below records the settings checked in the saved
+`adapter_config.json`, `training_args.bin`, and `trainer_state.json` for
+the adapters used in the paper's cross-backbone comparisons.
+
+| Backbone | Exact base model | Released adapter | Epochs / optimizer steps |
+| --- | --- | --- | --- |
+| Qwen2-VL-7B-Instruct | `Qwen/Qwen2-VL-7B-Instruct` | [LoRA](https://huggingface.co/Anonymous-SRR/SRR-Qwen2-VL-7B-LoRA) | 3 / 579 |
+| Qwen2.5-VL-7B-Instruct | `Qwen/Qwen2.5-VL-7B-Instruct` | [LoRA](https://huggingface.co/Anonymous-SRR/SRR-Qwen2.5-VL-7B-LoRA) | 3 / 579 |
+| LLaVA-NeXT Vicuna-7B | `llava-hf/llava-v1.6-vicuna-7b-hf` | [LoRA](https://huggingface.co/Anonymous-SRR/SRR-LLaVA-NeXT-Vicuna-7B-LoRA) | 3 / 579 |
+
+| Shared setting | Value |
+| --- | --- |
+| Training method | LLaMA-Factory supervised fine-tuning with LoRA |
+| Precision | BF16 |
+| LoRA rank / alpha / dropout | 8 / 16 / 0.0 |
+| Optimizer / learning rate | AdamW (`adamw_torch`) / `2e-4` |
+| Learning rate schedule / warmup ratio | Cosine / 0.1 |
+| Per-device train batch / accumulation | 2 / 8 |
+| Effective batch on two GPUs | 32 |
+| Seed | 42 |
+
+The exact LoRA target list for each backbone is in its adapter
+configuration. The [training YAML](configs/qwen2_vl_7b_srr_lora.yaml)
+above is for Qwen2-VL-7B-Instruct and uses a cutoff length of 2,048.
+The cross-backbone table documents the confirmed checkpoint settings.
+The [dataset generation guide](generation/README.md) covers the
+construction of the SRR training examples.
+
 ## Responsible use
 
 The publicly released SRR dataset is licensed under CC BY-NC 4.0. Refer to the dataset card and upstream source licensing/usage conditions. This recipe is for research reproducibility; performance on SRR evaluation benchmarks does not ensure safety-critical deployment readiness.

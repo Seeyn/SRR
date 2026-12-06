@@ -103,6 +103,19 @@ CUDA_VISIBLE_DEVICES=0 python scripts/infer_srr.py \
 
 We provide a **Qwen2-VL-7B-Instruct LoRA fine-tuning recipe** based on LLaMA-Factory. 
 
+### Released backbone training details
+
+The Qwen2-VL-7B-Instruct, Qwen2.5-VL-7B-Instruct, and LLaVA-NeXT
+Vicuna-7B adapters were trained with LLaMA-Factory LoRA SFT. The saved
+runs each reached 579 optimizer steps over three epochs. They used BF16,
+LoRA rank 8 / alpha 16 / dropout 0, AdamW with learning rate `2e-4`,
+cosine scheduling with a 0.1 warmup ratio, and seed 42. A per-device
+batch size of 2 and 8 gradient accumulation steps give an effective
+batch of 32 on two GPUs.
+
+See [the training guide](TRAINING.md#released-backbone-training-details)
+for the checkpoint-specific settings and the runnable Qwen2-VL recipe.
+
 ### Training environment
 
 The pinned LLaMA-Factory revision requires Python 3.11 or later. The
