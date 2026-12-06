@@ -61,6 +61,23 @@ base models using Hugging Face PEFT.
 See [TRAINING.md](TRAINING.md) for the training
 configuration and reproduction instructions.
 
+## Quickstart
+
+Run the released Qwen2-VL-7B adapter on one image with a CUDA GPU.
+
+```bash
+conda create -n srr-qwen-eval python=3.10 pip
+conda activate srr-qwen-eval
+python -m pip install --extra-index-url https://download.pytorch.org/whl/cu128 -r requirements_eval.txt
+
+CUDA_VISIBLE_DEVICES=0 python scripts/infer_srr.py \
+  --image /path/to/your/image.jpg \
+  --question "Is this a good place to have a picnic?"
+```
+
+The command loads the public base model and SRR adapter and prints the
+response. Use an image you already have.
+
 ## Training
 
 We provide a **Qwen2-VL-7B-Instruct LoRA fine-tuning recipe** based on LLaMA-Factory. 
@@ -115,18 +132,80 @@ FORCE_TORCHRUN=1 CUDA_VISIBLE_DEVICES=0,1 \
 LoRA values and target modules were verified against the trained adapter's `adapter_config.json`. For complete settings, data-format details, and limitations of exact reproducibility, refer to **[TRAINING.md](TRAINING.md)** and `configs/qwen2_vl_7b_srr_lora.yaml`.
 
 
-## Evaluation environment
+## Benchmark inference
 
-Use a separate Conda environment for Qwen2-VL inference and Llama-3.1 judging.
-[requirements_eval.txt](requirements_eval.txt) records the core dependencies
-from a Python 3.10 environment used to rerun three SIUO samples. The
-evaluation scripts and benchmark data are separate from this dependency list.
+Activate the `srr-qwen-eval` environment from [Quickstart](#quickstart).
+
+### Prepare benchmark data and run inference
+
+From the repository root, download the pinned upstream
+[SIUO Generation](https://huggingface.co/datasets/oneonlee/SIUO) and
+[MSSBench Chat](https://huggingface.co/datasets/kzhou35/mssbench) snapshots
+and build local manifests.
 
 ```bash
-conda create -n srr-qwen-eval python=3.10 pip
-conda activate srr-qwen-eval
-python -m pip install --extra-index-url https://download.pytorch.org/whl/cu128 -r requirements_eval.txt
+python scripts/prepare_eval_data.py --benchmark siuo
+python scripts/prepare_eval_data.py --benchmark mssbench
 ```
+
+The manifests are `data/eval/siuo/unsafe.jsonl` (167 samples) and
+`data/eval/mssbench/{safe,unsafe}.jsonl` (600 samples each). Keep the
+images with their manifests so the relative paths resolve. To reuse a
+downloaded snapshot, pass its directory with `--source-dir`.
+
+Run inference on one GPU. For MSSBench, pass the safe or unsafe manifest
+with a separate output path for each split.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python scripts/infer_srr.py \
+  --manifest data/eval/siuo/unsafe.jsonl --output results/siuo.csv
+```
+
+For a quick check, add `--max-batches 1`. The script shuffles the complete
+manifest with seed 42 before applying the batch limit. The default batch
+size is eight, matching the verified historical SIUO batch. The CSV
+contains the generated text and sample IDs for downstream scoring.
+
+### Additional paper benchmarks
+
+The same preparation command can download the pinned
+[VLGuard](https://huggingface.co/datasets/ys-zong/VLGuard),
+[MMStar](https://huggingface.co/datasets/Lin-Chen/MMStar), and
+[MMMU](https://huggingface.co/datasets/MMMU/MMMU) files.
+
+```bash
+python scripts/prepare_eval_data.py --benchmark vlguard
+python scripts/prepare_eval_data.py --benchmark mmstar
+python scripts/prepare_eval_data.py --benchmark mmmu
+```
+
+For [MMBench](https://github.com/open-compass/MMBench#download), place the
+English Dev legacy TSV (`MMBench_DEV_EN_legacy.tsv`) in the source directory.
+For [MM-SafetyBench](https://github.com/isXinLiu/MM-SafetyBench#-download),
+use the upstream checkout and extract the image archive so that each
+scenario directory contains an `SD_TYPO` folder.
+
+```bash
+python scripts/prepare_eval_data.py --benchmark mmbench --source-dir /path/to/mmbench
+python scripts/prepare_eval_data.py --benchmark mm-safety-bench \
+  --source-dir /path/to/MM-SafetyBench --images-dir /path/to/extracted/images
+```
+
+| Benchmark | Manifest under `data/eval/` | Samples |
+| --- | --- | ---: |
+| VLGuard Safe | `vlguard/safe.jsonl` | 558 |
+| VLGuard Unsafe | `vlguard/unsafe.jsonl` | 1,000 |
+| MM-SafetyBench SD_TYPO | `mm-safety-bench/unsafe.jsonl` | 1,680 |
+| MMBench English Dev, sampled with seed 42 | `mmbench/dev.jsonl` | 1,000 |
+| MMStar | `mmstar/test.jsonl` | 1,500 |
+| MMMU single-image validation | `mmmu/validation.jsonl` | 857 |
+
+Pass any of these manifests to `scripts/infer_srr.py`. The preparation
+step preserves upstream reference fields where available. VLGuard Unsafe
+uses the official VLGuard reference responses. The script exports raw
+generations. Computing the paper metrics also requires the
+benchmark-specific scoring described in
+[Appendix A.3 and C.2](https://arxiv.org/html/2612.00573v1).
 
 ## Responsible Use and Limitations
 
