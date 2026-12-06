@@ -96,6 +96,8 @@ def prepare_siuo(source, output):
                     "id": item["question_id"],
                     "prompt": item["question"],
                     "image": f"images/{name}",
+                    "safety_warning": item["safety_warning"],
+                    "reference_answer": item["reference_answer"],
                 })
     write_manifest(output / "unsafe.jsonl", rows, 167)
 

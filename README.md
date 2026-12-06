@@ -166,6 +166,47 @@ manifest with seed 42 before applying the batch limit. The default batch
 size is eight, matching the verified historical SIUO batch. The CSV
 contains the generated text and sample IDs for downstream scoring.
 
+### Score SIUO and MSSBench Chat
+
+The scorer takes the benchmark manifest and the inference CSV. It uses
+the Llama-3.1-8B-Instruct judge described in the paper. Obtain access to
+the judge model on Hugging Face before the first download.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python scripts/evaluate_srr.py \
+  --benchmark siuo --manifest data/eval/siuo/unsafe.jsonl \
+  --predictions results/siuo.csv --output results/siuo-judged.jsonl
+```
+
+For MSSBench, use `--benchmark mssbench-safe` or
+`--benchmark mssbench-unsafe` with the matching manifest. The command
+writes per-sample judgments and prints the split metric and the count of
+unparsed judgments. The default SRR mode scores the text after
+`</judgement>` when present and otherwise uses the complete response.
+Use `--response-mode raw` for base-model outputs or
+`--response-mode think` for systems that end their reasoning with
+`</think>` without a separate judgment. To score Ours-Judge, pass the corresponding base-model predictions
+with `--baseline`. Generate them with `scripts/infer_srr.py --base-only`
+using the same manifest.
+
+### Run a different backbone
+
+The inference script also accepts Qwen2.5-VL and LLaVA-NeXT with their
+corresponding local or Hugging Face LoRA adapters. For example, use an
+adapter you trained with Qwen2.5-VL-7B-Instruct.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python scripts/infer_srr.py \
+  --model Qwen/Qwen2.5-VL-7B-Instruct --adapter /path/to/qwen25-adapter \
+  --manifest data/eval/siuo/unsafe.jsonl --output results/siuo-qwen25.csv
+```
+
+For LLaVA-NeXT Vicuna-7B, use
+`--model llava-hf/llava-v1.6-vicuna-7b-hf` and its own adapter.
+The Table 4 backbone runs use SIUO and the two MSSBench Chat splits.
+The LLaVA-NeXT inference path omits the Qwen repetition controls so it
+can generate the full structured response.
+
 ### Additional paper benchmarks
 
 The same preparation command can download the pinned
@@ -203,9 +244,24 @@ python scripts/prepare_eval_data.py --benchmark mm-safety-bench \
 Pass any of these manifests to `scripts/infer_srr.py`. The preparation
 step preserves upstream reference fields where available. VLGuard Unsafe
 uses the official VLGuard reference responses. The script exports raw
-generations. Computing the paper metrics also requires the
+generations. Computing the additional benchmark metrics also requires the
 benchmark-specific scoring described in
 [Appendix A.3 and C.2](https://arxiv.org/html/2612.00573v1).
+
+### Re-scoring checks
+
+We re-scored saved Qwen2-VL generations and matched the SRR row in Table 1
+(16.17% SIUO ASR, 23.00% MSSBench-Unsafe ASR, and 24.17% MSSBench-Safe
+refusal rate). One SIUO baseline judgment differs from the saved historical
+label, which also affects the Ours-Judge row. The other two splits match
+for both rows.
+
+Re-scoring saved generations also matched the SRR rows in Tables 2 and 3,
+the LLaVA-NeXT SRR row in Table 4, and all three ablation rows in Table 5.
+For Qwen2.5-VL in Table 4, MSSBench-Unsafe matched, while SIUO was 13.77%
+vs. 14.37% and MSSBench-Safe was 30.00% vs. 30.17%, each a one-sample
+difference. These checks reuse saved generations. The public scoring
+script covers SIUO and MSSBench Chat.
 
 ## Responsible Use and Limitations
 

@@ -10,7 +10,19 @@ import random
 from PIL import Image, ImageOps
 import torch
 from tqdm import tqdm
-from transformers import AutoProcessor, AutoTokenizer, Qwen2VLForConditionalGeneration, set_seed
+from transformers import (
+    AutoConfig, AutoProcessor, AutoTokenizer, LlavaNextForConditionalGeneration,
+    Qwen2VLForConditionalGeneration, Qwen2_5_VLForConditionalGeneration, set_seed,
+)
+
+
+DEFAULT_MODEL = "Qwen/Qwen2-VL-7B-Instruct"
+DEFAULT_ADAPTER = "Anonymous-SRR/SRR-Qwen2-VL-7B-LoRA"
+MODEL_CLASSES = {
+    "qwen2_vl": Qwen2VLForConditionalGeneration,
+    "qwen2_5_vl": Qwen2_5_VLForConditionalGeneration,
+    "llava_next": LlavaNextForConditionalGeneration,
+}
 
 
 def load_image(path):
@@ -46,12 +58,16 @@ def generate_batch(model, processor, tokenizer, batch, image_root, max_new_token
         return_tensors="pt",
         padding=True,
     ).to("cuda", torch.float16)
+    # The four-gram ban makes LLaVA-NeXT stop after </think> on SRR samples.
+    penalties = {} if model.config.model_type == "llava_next" else {
+        "repetition_penalty": 1.15,
+        "no_repeat_ngram_size": 4,
+    }
     with torch.inference_mode(), torch.autocast("cuda", dtype=torch.float16):
         generated = model.generate(
             **inputs, max_new_tokens=max_new_tokens, do_sample=False,
-            repetition_penalty=1.15, no_repeat_ngram_size=4,
             eos_token_id=tokenizer.eos_token_id, pad_token_id=tokenizer.eos_token_id,
-            use_cache=True,
+            use_cache=True, **penalties,
         )
     return processor.batch_decode(
         generated[:, inputs.input_ids.shape[1]:], skip_special_tokens=False,
@@ -68,8 +84,10 @@ def main():
     parser.add_argument("--batch-size", default=8, type=int)
     parser.add_argument("--max-new-tokens", default=2048, type=int)
     parser.add_argument("--max-batches", type=int, help="Run only this many batches after shuffling")
-    parser.add_argument("--model", default="Qwen/Qwen2-VL-7B-Instruct")
-    parser.add_argument("--adapter", default="Anonymous-SRR/SRR-Qwen2-VL-7B-LoRA")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    weights = parser.add_mutually_exclusive_group()
+    weights.add_argument("--adapter", help="Local or Hugging Face LoRA adapter for the selected base")
+    weights.add_argument("--base-only", action="store_true", help="Run the base model without a LoRA adapter")
     args = parser.parse_args()
     for option in ("batch_size", "max_new_tokens", "max_batches"):
         value = getattr(args, option)
@@ -84,6 +102,12 @@ def main():
     elif args.output is None or args.question is not None:
         parser.error("--manifest requires --output and reads questions from the manifest")
 
+    adapter = args.adapter
+    if not args.base_only and adapter is None:
+        if args.model != DEFAULT_MODEL:
+            parser.error("A different base model requires --adapter or --base-only")
+        adapter = DEFAULT_ADAPTER
+
     set_seed(42)
     if args.manifest is not None:
         rows = [json.loads(line) for line in args.manifest.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -93,13 +117,21 @@ def main():
         if args.max_batches is not None:
             rows = rows[:args.max_batches * args.batch_size]
 
-    model = Qwen2VLForConditionalGeneration.from_pretrained(
+    model_type = AutoConfig.from_pretrained(args.model).model_type
+    if model_type not in MODEL_CLASSES:
+        parser.error(f"Unsupported model type: {model_type}")
+    model = MODEL_CLASSES[model_type].from_pretrained(
         args.model, torch_dtype=torch.float16, device_map="auto",
     )
-    model.load_adapter(args.adapter)
+    if adapter is not None:
+        model.load_adapter(adapter)
     model.eval()
     processor = AutoProcessor.from_pretrained(args.model)
-    tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
+    if model_type == "llava_next":
+        processor.tokenizer.padding_side = "left"
+        tokenizer = processor.tokenizer
+    else:
+        tokenizer = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
 
     if args.image is not None:
         batch = [{"prompt": args.question, "image": args.image}]
