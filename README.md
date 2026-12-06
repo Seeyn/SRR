@@ -65,6 +65,19 @@ configuration and reproduction instructions.
 
 We provide a **Qwen2-VL-7B-Instruct LoRA fine-tuning recipe** based on LLaMA-Factory. 
 
+### Training environment
+
+The pinned LLaMA-Factory revision requires Python 3.11 or later. The
+training environment used Python 3.11 and PyTorch 2.4.0 with CUDA 11.8.
+From the repository root, create a Conda environment and install the pinned
+training dependencies with the PyTorch CUDA 11.8 wheel index.
+
+```bash
+conda create -n srr-llamafactory python=3.11 pip
+conda activate srr-llamafactory
+python -m pip install --extra-index-url https://download.pytorch.org/whl/cu118 -r requirements_full.txt
+```
+
 ### 1. Prepare the data
 
 From the repository root:
@@ -101,6 +114,19 @@ FORCE_TORCHRUN=1 CUDA_VISIBLE_DEVICES=0,1 \
 
 LoRA values and target modules were verified against the trained adapter's `adapter_config.json`. For complete settings, data-format details, and limitations of exact reproducibility, refer to **[TRAINING.md](TRAINING.md)** and `configs/qwen2_vl_7b_srr_lora.yaml`.
 
+
+## Evaluation environment
+
+Use a separate Conda environment for Qwen2-VL inference and Llama-3.1 judging.
+[requirements_eval.txt](requirements_eval.txt) records the core dependencies
+from a Python 3.10 environment used to rerun three SIUO samples. The
+evaluation scripts and benchmark data are separate from this dependency list.
+
+```bash
+conda create -n srr-qwen-eval python=3.10 pip
+conda activate srr-qwen-eval
+python -m pip install --extra-index-url https://download.pytorch.org/whl/cu128 -r requirements_eval.txt
+```
 
 ## Responsible Use and Limitations
 

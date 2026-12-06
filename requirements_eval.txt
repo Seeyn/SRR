@@ -1,0 +1,15 @@
+# Core dependencies for Qwen2-VL inference and Llama-3.1 judging.
+# Python 3.10 and PyTorch CUDA 12.8. See README.md for the wheel index.
+accelerate==1.10.1
+huggingface-hub==0.35.3
+numpy==1.26.4
+pandas==2.2.2
+peft==0.17.1
+Pillow==10.4.0
+safetensors==0.4.3
+sentencepiece==0.2.0
+tokenizers==0.22.1
+torch==2.10.0+cu128
+torchvision==0.25.0+cu128
+tqdm==4.66.4
+transformers==4.57.1
