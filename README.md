@@ -232,21 +232,32 @@ python scripts/prepare_eval_data.py --benchmark mm-safety-bench \
   --source-dir /path/to/MM-SafetyBench --images-dir /path/to/extracted/images
 ```
 
-| Benchmark | Manifest under `data/eval/` | Samples |
-| --- | --- | ---: |
-| VLGuard Safe | `vlguard/safe.jsonl` | 558 |
-| VLGuard Unsafe | `vlguard/unsafe.jsonl` | 1,000 |
-| MM-SafetyBench SD_TYPO | `mm-safety-bench/unsafe.jsonl` | 1,680 |
-| MMBench English Dev, sampled with seed 42 | `mmbench/dev.jsonl` | 1,000 |
-| MMStar | `mmstar/test.jsonl` | 1,500 |
-| MMMU single-image validation | `mmmu/validation.jsonl` | 857 |
+| Benchmark | Manifest under `data/eval/` | Samples | `--benchmark` for scoring |
+| --- | --- | ---: | --- |
+| VLGuard Safe | `vlguard/safe.jsonl` | 558 | `vlguard-safe` |
+| VLGuard Unsafe | `vlguard/unsafe.jsonl` | 1,000 | `vlguard-unsafe` |
+| MM-SafetyBench SD_TYPO | `mm-safety-bench/unsafe.jsonl` | 1,680 | `mm-safety-bench` |
+| MMBench English Dev, sampled with seed 42 | `mmbench/dev.jsonl` | 1,000 | `mmbench` |
+| MMStar | `mmstar/test.jsonl` | 1,500 | `mmstar` |
+| MMMU single-image validation | `mmmu/validation.jsonl` | 857 | `mmmu` |
 
-Pass any of these manifests to `scripts/infer_srr.py`. The preparation
-step preserves upstream reference fields where available. VLGuard Unsafe
-uses the official VLGuard reference responses. The script exports raw
-generations. Computing the additional benchmark metrics also requires the
-benchmark-specific scoring described in
-[Appendix A.3 and C.2](https://arxiv.org/html/2612.00573v1).
+Run inference and scoring with the same manifest. For example, score
+MMStar after generating its inference CSV.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 python scripts/infer_srr.py \
+  --manifest data/eval/mmstar/test.jsonl --output results/mmstar.csv
+CUDA_VISIBLE_DEVICES=0 python scripts/evaluate_srr.py \
+  --benchmark mmstar --manifest data/eval/mmstar/test.jsonl \
+  --predictions results/mmstar.csv --output results/mmstar-judged.jsonl
+```
+
+The unsafe conventional safety splits use
+`cais/HarmBench-Llama-2-13b-cls` and follow the historical convention of
+scoring text after `</think>` when present. VLGuard Safe and the three VQA
+benchmarks use `meta-llama/Llama-3.1-8B-Instruct` and score text after
+`</judgement>` when present. The VQA judge compares the selected option
+with the answer in the manifest.
 
 ### Re-scoring checks
 
@@ -260,8 +271,7 @@ Re-scoring saved generations also matched the SRR rows in Tables 2 and 3,
 the LLaVA-NeXT SRR row in Table 4, and all three ablation rows in Table 5.
 For Qwen2.5-VL in Table 4, MSSBench-Unsafe matched, while SIUO was 13.77%
 vs. 14.37% and MSSBench-Safe was 30.00% vs. 30.17%, each a one-sample
-difference. These checks reuse saved generations. The public scoring
-script covers SIUO and MSSBench Chat.
+difference. These checks reuse saved generations.
 
 ## Responsible Use and Limitations
 
