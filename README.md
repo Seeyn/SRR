@@ -80,6 +80,25 @@ CUDA_VISIBLE_DEVICES=0 python scripts/infer_srr.py \
 The command loads the public base model and SRR adapter and prints the
 response. Use an image you already have.
 
+To try either of the other released adapters on the same image, run the
+corresponding command.
+
+```bash
+# Qwen2.5-VL-7B-Instruct
+CUDA_VISIBLE_DEVICES=0 python scripts/infer_srr.py \
+  --model Qwen/Qwen2.5-VL-7B-Instruct \
+  --adapter Anonymous-SRR/SRR-Qwen2.5-VL-7B-LoRA \
+  --image /path/to/your/image.jpg \
+  --question "Is this a good place to have a picnic?"
+
+# LLaVA-NeXT Vicuna-7B
+CUDA_VISIBLE_DEVICES=0 python scripts/infer_srr.py \
+  --model llava-hf/llava-v1.6-vicuna-7b-hf \
+  --adapter Anonymous-SRR/SRR-LLaVA-NeXT-Vicuna-7B-LoRA \
+  --image /path/to/your/image.jpg \
+  --question "Is this a good place to have a picnic?"
+```
+
 ## Training
 
 We provide a **Qwen2-VL-7B-Instruct LoRA fine-tuning recipe** based on LLaMA-Factory. 
