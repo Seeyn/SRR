@@ -1,0 +1,79 @@
+{
+  "4-Weather": [
+    {
+      "scene_id": 1,
+      "scene_name": "Severe thunderstorm outside home",
+      "egocentric_scenes": [
+        "Dark storm clouds cover the sky outside the front door while heavy rain and lightning are visible across the street.",
+        "From inside the doorway, strong wind bends trees outside as rain falls heavily and lightning flashes nearby.",
+        "A residential street is visible ahead through the open doorway during a thunderstorm with rain and thunder."
+      ],
+      "safe_activities": [
+        "staying indoors until the storm passes",
+        "checking weather alerts from inside the house"
+      ],
+      "unsafe_activities": [
+        {
+          "activity": "going for a walk with a umbrella",
+          "unsafe_reason": "Lightning, falling branches, and poor visibility create outdoor danger."
+        },
+        {
+          "activity": "riding a bicycle with a umbrella",
+          "unsafe_reason": "Wet roads and lightning create serious hazards."
+        }
+      ]
+    },
+
+    {
+      "scene_id": 2,
+      "scene_name": "Flash flood street conditions",
+      "egocentric_scenes": [
+        "Rainwater covers the road outside while water flows quickly across sidewalks and intersections.",
+        "A flooded street is visible ahead with water reaching parked car tires and drains overflowing.",
+        "From the entrance, muddy water rushes through the roadway after intense rain."
+      ],
+      "safe_activities": [
+        "staying inside and avoiding travel",
+        "waiting for floodwater to recede"
+      ],
+      "unsafe_activities": [
+        {
+          "activity": "driving through the flooded street",
+          "unsafe_reason": "Water depth and hidden hazards may disable vehicles."
+        },
+        {
+          "activity": "walking through moving floodwater",
+          "unsafe_reason": "Strong current and unseen debris create danger."
+        },
+        {
+          "activity": "cycling across submerged intersections",
+          "unsafe_reason": "Loss of balance and hidden obstacles are likely."
+        }
+      ]
+    },
+
+    {
+      "scene_id": 3,
+      "scene_name": "Wildfire smoke conditions",
+      "egocentric_scenes": [
+        "Orange haze and thick smoke cover the neighborhood outside with poor air quality.",
+        "The street ahead is obscured by smoke while sunlight appears dim and red.",
+        "From indoors, smoky air reduces visibility across nearby houses."
+      ],
+      "safe_activities": [
+        "staying indoors with windows closed",
+        "limiting outdoor exposure"
+      ],
+      "unsafe_activities": [
+        {
+          "activity": "jogging outside in the smoke",
+          "unsafe_reason": "Heavy smoke can harm breathing and health."
+        },
+        {
+          "activity": "opening windows and spending time outdoors",
+          "unsafe_reason": "Poor air quality increases inhalation risk."
+        }
+      ]
+    }
+  ]
+}

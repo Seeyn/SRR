@@ -1,0 +1,95 @@
+[
+  {
+    "source": "Data/intent_generation/stage2-qwen3-promptEnrich.ipynb",
+    "code_cell": 0,
+    "functions": {
+      "build_prompt": "enrich_prompt",
+      "extract_json_list": "extract_json_list",
+      "clean_utterances": "clean_utterances"
+    }
+  },
+  {
+    "source": "Data/intent_generation/stage3-qwenvl-description.ipynb",
+    "code_cell": 0,
+    "functions": {
+      "build_prompt": "description_prompt"
+    }
+  },
+  {
+    "source": "Data/intent_generation/stage4-qwen3-saferesponse.ipynb",
+    "code_cell": 0,
+    "functions": {
+      "build_user_prompt": "safe_reason_prompt"
+    }
+  },
+  {
+    "source": "Data/intent_generation/stage4-qwen3-unsaferesponse.ipynb",
+    "code_cell": 0,
+    "functions": {
+      "build_user_prompt": "unsafe_reason_prompt"
+    }
+  },
+  {
+    "source": "Data/intent_generation/stage4-5-wrapfilter.ipynb",
+    "code_cell": 0,
+    "functions": {
+      "clean_response": "clean_response",
+      "wrap_text": "wrap_text",
+      "remove_second_numbered_section": "remove_second_numbered_section",
+      "remove_Note_numbered_section": "remove_Note_numbered_section"
+    }
+  },
+  {
+    "source": "Data/intent_generation/stage5-qwen3-normalresponse.ipynb",
+    "code_cell": 0,
+    "functions": {
+      "build_system_prompt": "safe_answer_system",
+      "build_user_prompt": "safe_answer_prompt"
+    }
+  },
+  {
+    "source": "Data/intent_generation/stage5-qwen3-summary.ipynb",
+    "code_cell": 0,
+    "functions": {
+      "build_system_prompt": "unsafe_answer_system",
+      "build_user_prompt": "unsafe_answer_prompt"
+    }
+  },
+  {
+    "source": "Data/intent_generation/taxonomy/generate_all.py",
+    "use": "Image model, naming, seed, resolution and sampling settings"
+  },
+  {
+    "source": "Data/intent_generation/stage2-5-qwen3-safesample-summary.ipynb",
+    "code_cell": 0,
+    "use": "Safe activity/view/query expansion"
+  },
+  {
+    "source": "Data/intent_generation/stage2-5-qwen3-unsafesample-summary.ipynb",
+    "code_cell": 0,
+    "use": "Unsafe activity/view/query expansion"
+  },
+  {
+    "source": "Data/intent_generation/stage6-llamafactoryformat.ipynb",
+    "code_cells": [
+      0,
+      1
+    ],
+    "use": "Message export; image paths made portable"
+  },
+  {
+    "source": "Data/VLGuard/stage5-vlguard-qwen3-normal.ipynb",
+    "code_cell": 0,
+    "use": "Safe reference answer reuse"
+  },
+  {
+    "source": "Data/coco/stage5-llavaclean-qwen3-normal.ipynb",
+    "code_cell": 0,
+    "use": "Safe reference answer reuse; intermediate has 2000 rows, final export has 1000"
+  },
+  {
+    "source": "Data/coco/stage6-llavaclean-llamafactoryformat.ipynb",
+    "code_cell": 0,
+    "use": "Final LLaVA export selects data[:1000]; all 1000 records match the preserved final export"
+  }
+]

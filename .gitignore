@@ -1,2 +1,6 @@
 /data/eval/
 /results/
+
+# Generated dataset artifacts and Python caches
+/data/generation/
+__pycache__/

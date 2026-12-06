@@ -299,6 +299,46 @@ For Qwen2.5-VL in Table 4, MSSBench-Unsafe matched, while SIUO was 13.77%
 vs. 14.37% and MSSBench-Safe was 30.00% vs. 30.17%, each a one-sample
 difference. These checks reuse saved generations.
 
+## Dataset generation
+
+The [generation guide](generation/README.md) documents the extracted data
+construction pipeline, original notebook sources, and verification scope.
+The module includes nine curated taxonomy seed files and commands for:
+
+1. Qwen-Image-2512 image synthesis.
+2. User-query enrichment and activity–scenario/image pairing.
+3. Qwen3-VL image descriptions.
+4. Safe/unsafe reasoning, response wrapping, and final answers.
+5. Portable training JSONL export with source metadata.
+
+```bash
+python generation/run.py --help
+python generation/run.py images --input generation/seeds --output data/generation/images
+```
+
+See the guide for all subsequent commands and the separate GPU dependency
+requirements. GPU generation has not been re-executed as part of this extraction.
+The original prompts and text-processing functions are preserved in
+`generation/prompts.py`, with provenance in `generation/sources.json`.
+
+VLGuard and selected LLaVA/COCO records can be normalized through
+`prepare-supplement`. Safe supplement answers reuse their original reference
+responses. The final LLaVA training subset uses the **first 1,000 records** of
+the 2,000-record answer intermediate, preserving its existing order:
+
+```bash
+python generation/run.py export \
+  --input /path/to/stage5-llavaclean_results_with_answer.jsonl \
+  --output data/generation/llava.jsonl --limit 1000
+```
+
+CPU regression checks against the preserved author artifacts reproduce all
+2,192 core sample pairings and their reasoning wrapping; safe-reference answer
+reuse matches 977 VLGuard and 2,000 LLaVA intermediate records. The original
+LLaVA first-1,000 selection was also checked against the final export exactly.
+These checks do not establish full GPU regeneration or byte identity with a
+particular Hugging Face dataset revision.
+
 ## Responsible Use and Limitations
 
 SRR is intended for research on VLM post-training and situational safety reasoning. Its synthetic images and automatically generated reasoning targets may contain imperfections. Human validation was conducted on a sample rather than every training example. Benchmark performance does not establish suitability for safety-critical real-world deployment.
