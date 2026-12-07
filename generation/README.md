@@ -26,6 +26,11 @@ conda activate srr-generation
 python -m pip install --extra-index-url https://download.pytorch.org/whl/cu128 -r generation/requirements.txt
 ```
 
+The text-generation requirements match the declared packages in the local
+`vllm_env` used for the downstream smoke run (Python 3.10.20, CUDA 12.8).
+Pillow is pinned to 12.1.1. Recreating this environment from scratch has not
+yet been verified.
+
 For image synthesis, use a separate Python 3.10 environment.
 
 ```bash
