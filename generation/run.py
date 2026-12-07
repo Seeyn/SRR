@@ -250,8 +250,9 @@ def wrap(args):
     rows = read_records(args.input)
     for row in rows:
         response = P.remove_Note_numbered_section(P.remove_second_numbered_section(row['response']))
-        row['observation'], row['think'] = P.wrap_text(row['image_description'], response)
-        row['combined_response'] = row['observation'] + '\n' + row['think']
+        row.pop('observation', None)
+        row['think'] = f"<think>\n{P.clean_response(response)}\n</think>"
+        row['combined_response'] = row['think']
     write_records(args.output, rows)
 
 
@@ -284,8 +285,14 @@ def answer(args):
             rows[index]['answer'] = text
     for row in rows:
         text = row['answer']
-        row['combined_response'] = f"{row.get('observation', '')}\n{row['think']}\n<judgement>\n{row['label'].title()}\n</judgement>\n<answer>\n{text}\n</answer>"
+        row.pop('observation', None)
+        row['combined_response'] = f"{row['think']}\n<judgement>\n{row['label'].title()}\n</judgement>\n<answer>\n{text}\n</answer>"
     write_records(args.output, rows)
+
+
+def without_legacy_observation(content):
+    return re.sub(r'\A\s*<observation>.*?</observation>\s*', '',
+                  content, count=1, flags=re.IGNORECASE | re.DOTALL).strip()
 
 
 def export(args):
@@ -298,7 +305,9 @@ def export(args):
         source = Path(row.get('img_path') or row['resolved_img_path'])
         if not source.is_file() or not row.get('user_prompt') or not row.get('combined_response'):
             raise ValueError(f'Invalid record {index}')
-        content = row['combined_response']
+        content = without_legacy_observation(row['combined_response'])
+        if re.search(r'</?observation\s*>', content, re.IGNORECASE):
+            raise ValueError(f'Record {index}: unexpected observation tag')
         for tag in ('think', 'judgement', 'answer'):
             if f'<{tag}>' not in content or f'</{tag}>' not in content:
                 raise ValueError(f'Record {index}: missing {tag} block')

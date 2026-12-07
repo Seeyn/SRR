@@ -18,19 +18,26 @@ CPU stages (`expand`, `wrap`, `export`, `prepare-supplement`) require Python 3.1
 and the standard library only. The verification command also needs the author's
 preserved local data.
 
-GPU stages need separate compatible environments:
+For query generation, image description, reasoning, and answers, use
+Python 3.10 and the CUDA 12.8 environment below.
 
-- `images`: PyTorch, diffusers with `QwenImagePipeline`, accelerate, transformers,
-  Pillow, and the `Qwen/Qwen-Image-2512` checkpoint.
-- `describe`: PyTorch, transformers with `Qwen3VLForConditionalGeneration`,
-  accelerate, Pillow, and `Qwen/Qwen3-VL-8B-Instruct`.
-- `enrich`, `reason`, `answer`: vLLM supporting
-  `Qwen/Qwen3-30B-A3B-Instruct-2507`.
+```bash
+conda create -n srr-generation python=3.10 pip
+conda activate srr-generation
+python -m pip install --extra-index-url https://download.pytorch.org/whl/cu128 -r generation/requirements.txt
+```
 
-A clean GPU installation and full regeneration have not been validated for this
-extraction. Do not treat `requirements_eval.txt` or the training environment as
-an established generation environment. Record package versions and checkpoint
-revisions with any regeneration run. Model snapshots are not pinned yet.
+For image synthesis, use a separate Python 3.10 environment.
+
+```bash
+conda create -n srr-generation-images python=3.10 pip
+conda activate srr-generation-images
+python -m pip install --extra-index-url https://download.pytorch.org/whl/cu121 -r generation/requirements-image.txt
+```
+
+Switch back to `srr-generation` for the remaining stages. The dependency
+lists record the author environments. A clean installation of these
+lists and a full image synthesis rerun have yet to be verified.
 
 Select visible GPUs externally with `CUDA_VISIBLE_DEVICES`; the code does not
 reserve GPUs or set GPU IDs. Text generation defaults to tensor parallel size 4;
@@ -71,8 +78,10 @@ prepare-supplement, and export (record limit). For example, first enrich one sce
 then pass its output through the other stages. Image generation processes all
 scenes in its input directory; create a separate directory for a smaller seed set.
 
-The exporter preserves the historical `<observation>` block as well as
-`<think>`, `<judgement>`, and `<answer>`. It copies images to content-hashed
+The training export contains `<think>`, `<judgement>`, and `<answer>`,
+matching the public SRR message format. Image descriptions remain available
+to the reasoning stage. The exporter removes the leading `<observation>`
+block when given an older answer intermediate. It copies images to content-hashed
 relative paths and writes a `.metadata.jsonl` sidecar with available source,
 category, label, scene, and sample identifiers. Register the exported file with
 LLaMA-Factory using its parent directory as `dataset_dir`.
@@ -123,8 +132,8 @@ Verified on the preserved author artifacts:
 
 - Expansion from the nine historical `*-prompts.json` files reproduces all 873
   safe and 1,319 unsafe core records, including query/activity/image pairing.
-- Wrapping reproduces every historical core reasoning block exactly.
-- One exported example preserves the historical messages and source image bytes
+- Wrapping reproduces the historical core reasoning text after removing the legacy observation block.
+- One exported example preserves the historical messages with the legacy observation removed and source image bytes
   while replacing the image path with a portable relative path.
 - The five final artifacts total 6,169 records; all referenced image files exist.
 

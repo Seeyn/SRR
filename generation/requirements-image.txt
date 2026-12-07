@@ -1,0 +1,8 @@
+# Python 3.10. Use the PyTorch CUDA 12.1 index shown in generation/README.md.
+accelerate==1.13.0
+diffusers @ git+https://github.com/huggingface/diffusers.git@dc8d9032171c83741fd37ed2b12bc9d8274464f3
+huggingface-hub==0.36.2
+Pillow==9.5.0
+torch==2.5.1+cu121
+torchvision==0.20.1+cu121
+transformers==4.57.1

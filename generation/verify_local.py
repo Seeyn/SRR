@@ -32,7 +32,7 @@ def main():
             G.wrap(SimpleNamespace(input=core/f'stage4-{label}_reasoning.jsonl', output=work/f'{label}-wrapped.jsonl'))
             got = G.read_records(work/f'{label}-wrapped.jsonl')
             original = G.read_records(core/f'stage4-5-{label}_reasoning_wrapped.jsonl')
-            assert [r['combined_response'] for r in got] == [r['combined_response'] for r in original], f'{label} wrapping differs'
+            assert [r['combined_response'] for r in got] == [G.without_legacy_observation(r['combined_response']) for r in original], f'{label} wrapping differs'
             print(f'PASS: {label} historical reasoning wrapping ({len(got)} rows)')
         for folder, filename, count in [
             ('intent_generation','stage6-llamafactory_safe_situational_reasoning.jsonl',873),
@@ -51,16 +51,21 @@ def main():
                                      limit=None, label='safe', source=source_name))
             actual_answers = G.read_records(output)
             historical_answers = G.read_records(args.data_root/folder/answered)
-            assert [r['combined_response'] for r in actual_answers] == [r['combined_response'] for r in historical_answers]
+            assert [r['combined_response'] for r in actual_answers] == [G.without_legacy_observation(r['combined_response']) for r in historical_answers]
             print(f'PASS: {source_name} reference answer reuse ({len(actual_answers)} records)')
         source = G.read_records(core/'stage5-safe_reasoning_with_answer.jsonl')[0]
         G.write_records(work/'answer.jsonl', [source])
         G.export(SimpleNamespace(input=work/'answer.jsonl', output=work/'export.jsonl'))
         got = G.read_records(work/'export.jsonl')[0]
         original = G.read_records(core/'stage6-llamafactory_safe_situational_reasoning.jsonl')[0]
-        assert got['messages'] == original['messages']
+        expected_messages = [
+            dict(message, content=G.without_legacy_observation(message['content']))
+            if message['role'] == 'assistant' else message
+            for message in original['messages']
+        ]
+        assert got['messages'] == expected_messages
         assert hashlib.sha256((work/got['images'][0]).read_bytes()).digest() == hashlib.sha256(Path(original['images'][0]).read_bytes()).digest()
-        print('PASS: portable export preserves historical messages and image bytes')
+        print('PASS: portable export preserves historical messages without observation and preserves image bytes')
         print('PASS: five original exports total 6,169 rows, all image references present')
 
 
