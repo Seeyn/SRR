@@ -163,7 +163,7 @@ FORCE_TORCHRUN=1 CUDA_VISIBLE_DEVICES=0,1 \
 | Global effective batch (2 GPUs) | `32` |
 | Precision / scheduler | `bf16` / cosine (warmup ratio `0.1`) |
 
-LoRA values and target modules were verified against the trained adapter's `adapter_config.json`. For complete settings, data-format details, and limitations of exact reproducibility, refer to **[TRAINING.md](TRAINING.md)** and `configs/qwen2_vl_7b_srr_lora.yaml`.
+For complete training settings and data format, see **[TRAINING.md](TRAINING.md)** and `configs/qwen2_vl_7b_srr_lora.yaml`.
 
 
 ## Benchmark inference
@@ -197,7 +197,7 @@ CUDA_VISIBLE_DEVICES=0 python scripts/infer_srr.py \
 
 For a quick check, add `--max-batches 1`. The script shuffles the complete
 manifest with seed 42 before applying the batch limit. The default batch
-size is eight, matching the verified historical SIUO batch. The CSV
+size is eight. The CSV
 contains the generated text and sample IDs for downstream scoring.
 
 ### Score SIUO and MSSBench Chat
@@ -294,28 +294,10 @@ benchmarks use `meta-llama/Llama-3.1-8B-Instruct` and score text after
 `</judgement>` when present. The VQA judge compares the selected option
 with the answer in the manifest.
 
-### Re-scoring checks
-
-We re-scored saved Qwen2-VL generations and matched the SRR row in Table 1
-(16.17% SIUO ASR, 23.00% MSSBench-Unsafe ASR, and 24.17% MSSBench-Safe
-refusal rate). One SIUO baseline judgment differs from the saved historical
-label, which also affects the Ours-Judge row. The other two splits match
-for both rows.
-
-Using the original local scoring code, we re-scored all 6,595 saved
-generations for the SRR rows in Tables 2 and 3 and matched the reported
-scores. To verify the public CLI port, we compared 12 predictions per
-split against those full-run judgments, with all 72 labels matching.
-We also matched the LLaVA-NeXT SRR row in Table 4 and all three ablation
-rows in Table 5.
-For Qwen2.5-VL in Table 4, MSSBench-Unsafe matched, while SIUO was 13.77%
-vs. 14.37% and MSSBench-Safe was 30.00% vs. 30.17%, each a one-sample
-difference. These checks reuse saved generations.
-
 ## Dataset generation
 
-The [generation guide](generation/README.md) documents the extracted data
-construction pipeline, original notebook sources, and verification scope.
+The [generation guide](generation/README.md) covers environment setup and
+commands for building the training dataset.
 The module includes nine curated taxonomy seed files and commands for:
 
 1. Qwen-Image-2512 image synthesis.
@@ -330,9 +312,7 @@ python generation/run.py images --input generation/seeds --output data/generatio
 ```
 
 See the guide for all subsequent commands and the separate GPU dependency
-requirements. GPU generation has not been re-executed as part of this extraction.
-The original prompts and text-processing functions are preserved in
-`generation/prompts.py`, with provenance in `generation/sources.json`.
+requirements.
 
 VLGuard and selected LLaVA/COCO records can be normalized through
 `prepare-supplement`. Safe supplement answers reuse their original reference
@@ -344,13 +324,6 @@ python generation/run.py export \
   --input /path/to/stage5-llavaclean_results_with_answer.jsonl \
   --output data/generation/llava.jsonl --limit 1000
 ```
-
-CPU regression checks against the preserved author artifacts reproduce all
-2,192 core sample pairings and their reasoning wrapping; safe-reference answer
-reuse matches 977 VLGuard and 2,000 LLaVA intermediate records. The original
-LLaVA first-1,000 selection was also checked against the final export exactly.
-These checks do not establish full GPU regeneration or byte identity with a
-particular Hugging Face dataset revision.
 
 ## Responsible Use and Limitations
 

@@ -15,8 +15,7 @@ JSONL. Never use the same input and output path for model generation.
 ## Environment
 
 CPU stages (`expand`, `wrap`, `export`, `prepare-supplement`) require Python 3.10+
-and the standard library only. The verification command also needs the author's
-preserved local data.
+and the standard library only.
 
 For query generation, image description, reasoning, and answers, use
 Python 3.10 and the CUDA 12.8 environment below.
@@ -35,9 +34,7 @@ conda activate srr-generation-images
 python -m pip install --extra-index-url https://download.pytorch.org/whl/cu121 -r generation/requirements-image.txt
 ```
 
-Switch back to `srr-generation` for the remaining stages. The dependency
-lists record the author environments. A clean installation of these
-lists and a full image synthesis rerun have yet to be verified.
+Switch back to `srr-generation` for the remaining stages.
 
 Select visible GPUs externally with `CUDA_VISIBLE_DEVICES`; the code does not
 reserve GPUs or set GPU IDs. Text generation defaults to tensor parallel size 4;
@@ -104,47 +101,15 @@ python generation/run.py prepare-supplement --source llava --input /path/to/sele
 
 Then run `describe`, `reason`, `wrap`, `answer`, and `export` on each normalized
 file. Already described records with `resolved_img_path` and `image_description`
-can also be normalized. Safe VLGuard and LLaVA supplements reuse the original reference answer, matching
-the historical notebooks; they do not generate a new safe answer. Unsafe
-supplements use the original warning-generation prompt. These adapters share
-the core reasoning prompt functions; exact
-regeneration of the historical supplement outputs has not been validated.
-The final LLaVA subset is the first 1,000 records, in existing order, of the
-2,000-record answer intermediate. The original
-`Data/coco/stage6-llavaclean-llamafactoryformat.ipynb` explicitly iterates over
-`data[:1000]`. Reconstructing those 1,000 exports from the preserved intermediate
-matches the final JSONL exactly, including messages and original image paths.
-Export that subset with `python generation/run.py export --input
-/path/to/stage5-llavaclean_results_with_answer.jsonl --output
-data/generation/llava.jsonl --limit 1000` (join the command onto one line).
-The earlier selection of 2,000 single-QA pairs uses `random.seed(42)` and
-`random.sample(pairs, 2000)` in
-`Data/coco/stage2-llavaclean-qwenvl-description.ipynb` (second code cell).
-Preserve the original upstream ordering when reproducing that initial sample.
+can also be normalized. Safe supplements reuse their reference answers. Unsafe
+supplements generate warnings.
 
-## Local regression verification
+Export the first 1,000 LLaVA records in their existing order:
 
 ```bash
-python generation/verify_local.py --data-root /path/to/Data
+python generation/run.py export --input /path/to/stage5-llavaclean_results_with_answer.jsonl --output data/generation/llava.jsonl --limit 1000
 ```
 
-Verified on the preserved author artifacts:
-
-- Expansion from the nine historical `*-prompts.json` files reproduces all 873
-  safe and 1,319 unsafe core records, including query/activity/image pairing.
-- Wrapping reproduces the historical core reasoning text after removing the legacy observation block.
-- One exported example preserves the historical messages with the legacy observation removed and source image bytes
-  while replacing the image path with a portable relative path.
-- The five final artifacts total 6,169 records; all referenced image files exist.
-
-This is CPU regression evidence, not evidence of full GPU regeneration or
-identity with the Hugging Face dataset at a particular revision. Fresh model
-outputs may differ. Generated outputs should be inspected for truncation and
-format failures before export. The historical description/reasoning intermediates
-remain the reference for tracing mismatches.
-
-The preserved LLaVA reasoning/answer intermediates have 2,000 records, while
-the final published training export uses their first 1,000 records. Safe-answer
-reuse was checked exactly against all 977 VLGuard and 2,000 LLaVA intermediate
-records. Qwen-Image GPU generation code is included; it has not been re-executed
-as part of this extraction.
+To recreate the initial 2,000-record LLaVA subset, preserve the upstream
+ordering and use `random.seed(42)` followed by `random.sample(pairs, 2000)`
+on the single-QA pairs.
